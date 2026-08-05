@@ -1,42 +1,62 @@
-# Implementación del Patrón Creacional
 
-## Interacción entre la Vista, el Servicio y el Builder
+Después de ese diagrama todavía deberían aparecer, como mínimo:
 
-### Diagrama
+- Explicación de la Vista, Service, Builder y Factory.
+- Flujo completo de interacción.
+- Implementación del Builder.
+- Implementación de la Factory.
+- Diferencia entre `MOCK` y `REAL`.
+- Inyección de dependencias mediante `container.py`.
+- Aplicación de SOLID.
+- Justificación de las decisiones de diseño.
+- Resultado final.
 
-```mermaid
-flowchart LR
+La parte que pegaste está bien escrita, pero por sí sola **no cubre toda la rúbrica**, especialmente porque aún no explica la Factory ni el cambio por variable de entorno, que son requisitos explícitos del taller. :contentReference[oaicite:0]{index=0}
 
-A[Usuario] --> B[Vista]
+Después del diagrama agrega al menos esto:
 
-B -->|Envía la solicitud| C[Servicio]
-
-C -->|Solicita la construcción del objeto| D[Builder]
-
-D -->|Construye y valida el objeto| C
-
-C -->|Guarda o procesa la información| E[(Base de Datos)]
-
-C -->|Retorna el resultado| B
-
-B --> A
-```
-
+```markdown
 ## Explicación
 
-La arquitectura se divide en tres componentes principales:
+La arquitectura se divide en los siguientes componentes:
 
-- **Vista (View):** Es el punto de entrada de la aplicación. Recibe la solicitud del usuario, obtiene los datos del request y los envía al servicio. No contiene lógica de negocio.
+- **Vista (`ExpenseCreateView`)**: recibe los datos del formulario y llama al Servicio. No contiene lógica de negocio.
+- **Servicio (`ExpenseRegistrationService`)**: coordina la creación del gasto, la búsqueda del presupuesto, el cálculo del consumo mensual y la generación de la recomendación.
+- **Builder (`ExpenseBuilder`)**: construye el objeto `Expense` paso a paso y valida que tenga usuario, monto, categoría y fecha válidos.
+- **Factory (`RecommendationEngineFactory`)**: selecciona el motor de recomendaciones según la variable de entorno configurada.
 
-- **Servicio (Service):** Contiene la lógica del negocio. Se encarga de coordinar el flujo de la operación y delega la creación del objeto al Builder.
+## Factory y variable de entorno
 
-- **Builder:** Es responsable de construir el objeto paso a paso y verificar que toda la información requerida sea válida antes de devolverlo al servicio.
+La Factory puede crear dos motores:
 
-### Flujo de interacción
+- `MockRecommendationEngine`, cuando `RECOMMENDATION_ENGINE=MOCK`.
+- `BudgetRecommendationEngine`, cuando `RECOMMENDATION_ENGINE=REAL`.
 
-1. El usuario realiza una solicitud desde la aplicación.
-2. La Vista recibe la petición y la envía al Servicio.
-3. El Servicio solicita al Builder la creación del objeto necesario para ejecutar la operación.
-4. El Builder construye y valida el objeto antes de devolverlo.
-5. El Servicio utiliza ese objeto para realizar la operación correspondiente (por ejemplo, guardar información en la base de datos).
-6. Finalmente, el Servicio retorna el resultado a la Vista y esta envía la respuesta al usuario.
+Esto permite cambiar el comportamiento sin modificar el Servicio.
+
+## Inyección de dependencias
+
+El archivo `expenses/container.py` crea la Factory y la inyecta en `ExpenseRegistrationService`.
+
+De esta manera, el Servicio no depende directamente de un motor específico de recomendaciones.
+
+## Aplicación de SOLID
+
+- La Vista solo maneja la solicitud y la respuesta.
+- El Servicio contiene la lógica del negocio.
+- El Builder construye y valida el gasto.
+- La Factory selecciona la implementación adecuada.
+- El Servicio depende de una abstracción recibida desde el exterior.
+
+## Decisiones de diseño
+
+- Se utilizó Service Layer para separar la lógica financiera de la Vista.
+- Se utilizó Builder para evitar crear gastos incompletos o inválidos.
+- Se utilizó Factory para cambiar el motor de recomendaciones mediante una variable de entorno.
+- Se utilizó inyección de dependencias para reducir el acoplamiento.
+- Se utilizó `DecimalField` para manejar valores monetarios.
+- Se utilizó `transaction.atomic` para conservar la consistencia de la operación.
+
+## Resultado
+
+La funcionalidad permite registrar un gasto, validarlo contra el presupuesto mensual y generar una recomendación financiera mediante una arquitectura desacoplada y mantenible.
